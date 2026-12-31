@@ -1,0 +1,47 @@
+name: Build WinLoaderPS5
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      PS5_PAYLOAD_SDK: ${{ runner.temp }}/ps5-payload-sdk
+    steps:
+      - name: Checkout do projeto
+        uses: actions/checkout@v4
+
+      - name: Instalar dependencias do host
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang lld llvm cmake pkg-config socat
+
+      - name: Clonar e instalar ps5-payload-sdk
+        run: |
+          git clone --depth 1 https://github.com/ps5-payload-dev/sdk.git "$RUNNER_TEMP/sdk-src"
+          make -C "$RUNNER_TEMP/sdk-src"
+          make -C "$RUNNER_TEMP/sdk-src" DESTDIR="$PS5_PAYLOAD_SDK" install
+          ls -la "$PS5_PAYLOAD_SDK"
+
+      - name: Compilar WinLoaderPS5.elf
+        run: make
+
+      - name: Publicar artifact (aba Actions)
+        uses: actions/upload-artifact@v4
+        with:
+          name: WinLoaderPS5
+          path: WinLoaderPS5.elf
+          if-no-files-found: error
+
+      - name: Publicar release (somente em tags v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: WinLoaderPS5.elf
