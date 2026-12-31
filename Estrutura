@@ -1,0 +1,8 @@
+WinLoaderPS5/
+├─ main.c
+├─ search_download.h
+├─ search_download.c
+├─ vm_manager.h
+├─ vm_manager.c
+├─ Makefile
+└─ .github/workflows/build.yml
